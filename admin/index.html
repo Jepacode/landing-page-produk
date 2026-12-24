@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin - Toko Kami</title>
+  <style>
+    :root {
+      --hijau-tua: #1B4D3E;
+      --coklat-muda: #D2B48C;
+      --emas: #DAA520;
+      --bg: #f7f7f7;
+      --card: #ffffff;
+      --text: #1B4D3E;
+    }
+    body.dark {
+      --bg: #1E1E1E;
+      --card: #2A2A2A;
+      --text: #F0F0F0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, sans-serif;
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      transition: 0.3s;
+    }
+    .topbar {
+      background: var(--hijau-tua);
+      color: #fff;
+      padding: 1rem 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .topbar h1 { margin: 0; font-size: 1.2rem; }
+    .container { max-width: 900px; margin: 2rem auto; padding: 0 1rem; }
+    .box {
+      background: var(--card);
+      border: 1px solid var(--coklat-muda);
+      border-radius: 10px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+    input, textarea, button {
+      font-family: inherit;
+      font-size: 0.95rem;
+    }
+    label { display: block; font-weight: 600; margin-bottom: 0.3rem; font-size: 0.9rem; }
+    input, textarea {
+      width: 100%;
+      padding: 0.6rem;
+      margin-bottom: 1rem;
+      border: 1px solid var(--coklat-muda);
+      border-radius: 6px;
+      background: var(--bg);
+      color: var(--text);
+    }
+    button {
+      background: var(--hijau-tua);
+      color: #fff;
+      border: none;
+      padding: 0.7rem 1.3rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    button:hover { background: var(--emas); color: #1B4D3E; }
+    button.danger { background: #c0392b; color: #fff; padding: 0.4rem 0.8rem; font-size: 0.8rem; }
+    button.ghost { background: transparent; border: 1px solid var(--emas); color: #fff; }
+    .status { margin-top: 0.8rem; font-weight: 600; font-size: 0.9rem; }
+    .product-item {
+      display: flex;
+      gap: 1rem;
+      align-items: center;
+      padding: 0.8rem 0;
+      border-bottom: 1px solid var(--coklat-muda);
+    }
+    .product-item img {
+      width: 70px;
+      height: 70px;
+      object-fit: cover;
+      border-radius: 6px;
+      background: var(--coklat-muda);
+    }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <h1>Admin Panel - Toko Kami</h1>
+    <div>
+      <button id="btn-theme" class="ghost" style="margin-right:8px;">🌙</button>
+      <button id="btn-logout" class="ghost hidden">Logout</button>
+    </div>
+  </div>
+
+  <div class="container">
+    <!-- LOGIN BOX -->
+    <div id="login-box" class="box" style="max-width:400px;margin:4rem auto;">
+      <h3 style="margin-top:0;">Login Admin</h3>
+      <label for="email">Email</label>
+      <input type="email" id="email" placeholder="email@contoh.com">
+      <label for="password">Password</label>
+      <input type="password" id="password" placeholder="••••••••">
+      <button id="btn-login" style="width:100%;">Masuk</button>
+      <p id="login-status" class="status"></p>
+    </div>
+
+    <!-- DASHBOARD ADMIN -->
+    <div id="admin-box" class="hidden">
+      <div class="box">
+        <h3 style="margin-top:0;">Tambah Produk Baru</h3>
+        <form id="product-form">
+          <label>Nama Produk</label>
+          <input type="text" id="nama" required>
+
+          <label>Kategori</label>
+          <input type="text" id="kategori" placeholder="Herbal / Skincare / Parfum">
+
+          <label>Harga</label>
+          <input type="text" id="harga" placeholder="Rp 25.000" required>
+
+          <label>Deskripsi</label>
+          <textarea id="deskripsi" rows="3" required></textarea>
+
+          <label>Gambar Produk</label>
+          <input type="file" id="gambar" accept="image/*" required>
+
+          <button type="submit" id="btn-submit">Simpan Produk</button>
+          <p id="form-status" class="status"></p>
+        </form>
+      </div>
+
+      <div class="box">
+        <h3 style="margin-top:0;">Daftar Produk</h3>
+        <div id="produk-admin-list">Memuat...</div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    // GANTI DENGAN DATA SUPABASE KAMU (sama seperti di js/app.js)
+    const SUPABASE_URL = "https://vindjtevtjwlyocpmtoy.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_Y-QsBNIFq0alKuKXtMooFg_T6jZbYju";
+
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const loginBox = document.getElementById("login-box");
+    const adminBox = document.getElementById("admin-box");
+    const btnLogout = document.getElementById("btn-logout");
+    const loginStatus = document.getElementById("login-status");
+    const form = document.getElementById("product-form");
+    const formStatus = document.getElementById("form-status");
+
+    // Dark mode
+    const btnTheme = document.getElementById("btn-theme");
+    function applyTheme(isDark) {
+      document.body.classList.toggle("dark", isDark);
+      btnTheme.textContent = isDark ? "☀️" : "🌙";
+    }
+    applyTheme(localStorage.getItem("theme") === "dark");
+    btnTheme.addEventListener("click", () => {
+      const isDark = document.body.classList.toggle("dark");
+      localStorage.setItem("theme", isDark ? "dark" : "light");
+      btnTheme.textContent = isDark ? "☀️" : "🌙";
+    });
+
+    // Cek sesi login
+    async function checkSession() {
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      if (session) {
+        loginBox.classList.add("hidden");
+        adminBox.classList.remove("hidden");
+        btnLogout.classList.remove("hidden");
+        loadAdminProducts();
+      } else {
+        loginBox.classList.remove("hidden");
+        adminBox.classList.add("hidden");
+        btnLogout.classList.add("hidden");
+      }
+    }
+
+    // Login
+    document.getElementById("btn-login").addEventListener("click", async () => {
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value;
+      loginStatus.textContent = "Memproses...";
+
+      const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+      if (error) {
+        loginStatus.textContent = "Login gagal: " + error.message;
+        return;
+      }
+      loginStatus.textContent = "";
+      checkSession();
+    });
+
+    // Logout
+    btnLogout.addEventListener("click", async () => {
+      await supabaseClient.auth.signOut();
+      checkSession();
+    });
+
+    // Tambah produk + upload gambar
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      formStatus.textContent = "Mengunggah...";
+
+      const nama = document.getElementById("nama").value.trim();
+      const kategori = document.getElementById("kategori").value.trim();
+      const harga = document.getElementById("harga").value.trim();
+      const deskripsi = document.getElementById("deskripsi").value.trim();
+      const file = document.getElementById("gambar").files[0];
+
+      const fileExt = file.name.split(".").pop();
+      const fileName = `${Date.now()}.${fileExt}`;
+
+      // 1. Upload gambar ke bucket produk-images
+      const { error: uploadError } = await supabaseClient.storage
+        .from("produk-images")
+        .upload(fileName, file);
+
+      if (uploadError) {
+        formStatus.textContent = "Gagal upload gambar: " + uploadError.message;
+        return;
+      }
+
+      // 2. Ambil URL publik gambar
+      const { data: urlData } = supabaseClient.storage
+        .from("produk-images")
+        .getPublicUrl(fileName);
+
+      // 3. Simpan data ke tabel produk
+      const { error: insertError } = await supabaseClient.from("produk").insert([
+        { nama, kategori, harga, deskripsi, gambar: urlData.publicUrl }
+      ]);
+
+      if (insertError) {
+        formStatus.textContent = "Gagal simpan produk: " + insertError.message;
+        return;
+      }
+
+      formStatus.textContent = "Produk berhasil ditambahkan!";
+      form.reset();
+      loadAdminProducts();
+    });
+
+    // Tampilkan daftar produk + tombol hapus
+    async function loadAdminProducts() {
+      const list = document.getElementById("produk-admin-list");
+      list.textContent = "Memuat...";
+
+      const { data, error } = await supabaseClient
+        .from("produk")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (error) {
+        list.textContent = "Gagal memuat: " + error.message;
+        return;
+      }
+
+      if (!data.length) {
+        list.innerHTML = "<p>Belum ada produk.</p>";
+        return;
+      }
+
+      list.innerHTML = "";
+      data.forEach((p) => {
+        const div = document.createElement("div");
+        div.className = "product-item";
+        div.innerHTML = `
+          <img src="${p.gambar || 'https://placehold.co/100?text=No+Img'}" alt="">
+          <div style="flex:1;">
+            <strong>${p.nama}</strong>
+            <div style="font-size:0.85rem;opacity:0.8;">${p.kategori || '-'} • ${p.harga || '-'}</div>
+          </div>
+          <button class="danger" data-id="${p.id}">Hapus</button>
+        `;
+        div.querySelector("button").addEventListener("click", async () => {
+          if (!confirm(`Hapus produk "${p.nama}"?`)) return;
+          await supabaseClient.from("produk").delete().eq("id", p.id);
+          loadAdminProducts();
+        });
+        list.appendChild(div);
+      });
+    }
+
+    checkSession();
+  </script>
+</body>
+</html>
