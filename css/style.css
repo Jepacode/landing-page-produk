@@ -238,3 +238,8 @@ body.dark .kategori {
   color: #1B4D3E;
   background: var(--coklat-muda);
 }
+
+@media (max-width: 480px) {
+  .logo { font-size: 1.1rem; }
+  .btn-outline { font-size: 0.8rem; padding: 0.3rem 0.6rem; }
+}
